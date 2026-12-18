@@ -5,7 +5,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -85,6 +87,16 @@ class MainActivity : FlutterActivity() {
                             requestPermissions(arrayOf(Manifest.permission.CAMERA), ASK_CAMERA)
                         }
                     }
+                }
+                "notificationSettings" -> {
+                    // Where the switch is, once Android has stopped asking.
+                    val page = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    }
+                    startActivity(page)
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }

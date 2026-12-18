@@ -32,6 +32,7 @@ class TonightScreen extends StatelessWidget {
         Text(_headline(day), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 16),
         if (model.updateReady || model.updateProgress != null) ...[UpdateCard(model: model), const SizedBox(height: 12)],
+        if (me != null && model.notificationsOff) ...[_NotifyCard(model: model), const SizedBox(height: 12)],
         if (me == null)
           _WhoAreYou(model: model)
         else if (off != null)
@@ -62,6 +63,46 @@ class TonightScreen extends StatelessWidget {
     if (model.me == null) return 'Dinner tonight';
     if (cook == null) return 'Who cooks tonight?';
     return cook == model.me ? "You're cooking tonight" : '${model.plan.name(cook)} is cooking tonight';
+  }
+}
+
+/// Android is not showing this app's notifications, so nothing it sets up
+/// reaches anyone. Said until it is put right: the app is built on its
+/// reminders, and a silent one looks the same as a forgotten dinner.
+class _NotifyCard extends StatelessWidget {
+  const _NotifyCard({required this.model});
+
+  final AppModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card.outlined(
+      key: const ValueKey('notify-card'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Icon(Icons.notifications_off_outlined, color: theme.colorScheme.error),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Reminders are off', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'Android is not letting this app notify you, so reminders and timers stay silent.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(key: const ValueKey('notify-go'), onPressed: () => model.allowNotifications(orSettings: true), child: const Text('Turn on')),
+          ],
+        ),
+      ),
+    );
   }
 }
 

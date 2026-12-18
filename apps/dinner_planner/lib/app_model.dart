@@ -118,6 +118,7 @@ class AppModel extends ChangeNotifier {
     session.onGlance = installer.redrawWidget;
     ready = true;
     notifyListeners();
+    await _checkNotifications();
     session.notifier.onTap = (tap) => unawaited(handleTap(tap));
     final launched = await session.notifier.launchTap();
     if (launched != null) await handleTap(launched);
@@ -280,6 +281,7 @@ class AppModel extends ChangeNotifier {
     unawaited(session.checkUpdate(now).then((_) => notifyListeners()));
     await session.beat(now);
     await _takeShared();
+    await _checkNotifications();
     notifyListeners();
     _poll?.cancel();
     _poll = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -1105,7 +1107,29 @@ class AppModel extends ChangeNotifier {
     ].join('\n');
   }
 
-  Future<bool> allowNotifications() => session.notifier.askPermission();
+  /// True when Android is not showing this app's notifications, so every
+  /// reminder and timer it sets is silent. Read at the start and each time
+  /// the app comes to the front, since it is changed in Android's settings.
+  bool notificationsOff = false;
+
+  Future<void> _checkNotifications() async {
+    final off = !await session.notifier.allowed();
+    if (off == notificationsOff) return;
+    notificationsOff = off;
+    notifyListeners();
+  }
+
+  /// Asks Android for leave to notify. Android stops asking once it has been
+  /// refused twice and answers no by itself; [orSettings] then opens its
+  /// page for this app, where the switch is.
+  Future<bool> allowNotifications({bool orSettings = false}) async {
+    final watch = Stopwatch()..start();
+    final ok = await session.notifier.askPermission();
+    // A no this quick was not a person's: nothing was shown.
+    if (!ok && orSettings && watch.elapsedMilliseconds < 400) await session.notifier.openSettings();
+    await _checkNotifications();
+    return ok;
+  }
 
   Future<void> testReminder() => session.notifier.show(const Notice(
         "You're cooking tonight: Beef Chili",

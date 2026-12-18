@@ -606,6 +606,17 @@ void main() {
     await finish(tester);
   }, skip: shotsDir == null);
 
+  testWidgets('shots: reminders are off', (tester) async {
+    final model = await start(tester);
+    await fillWeek(model, me: 'blue');
+    (model.session.notifier as SilentNotifier).allowedNow = false;
+    await model.wake();
+    await shoot(tester, '90-reminders-off');
+    await tester.tap(find.text('Settings'));
+    await shoot(tester, '91-reminders-off-settings');
+    await finish(tester);
+  }, skip: shotsDir == null);
+
   testWidgets('shots: the other phone, dark', (tester) async {
     final model = await start(tester, brightness: Brightness.dark);
     await fillWeek(model, me: 'pink');

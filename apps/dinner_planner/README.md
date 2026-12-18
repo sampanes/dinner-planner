@@ -25,7 +25,11 @@ all of that, and none of it is written to the repository.
   ones bought before are offered again with a tap.
 - **Reminders** on your nights: the evening before, that morning, and when to start cooking. Each
   says what there is to do and has buttons that do it ("Reminders that do the next thing" below).
-  Times are in Settings. A night the other phone hands you gets its reminders without you opening
+  Times are in Settings. When Android is not letting the app notify (never asked, refused, or
+  switched off in the phone's settings), nothing fails: reminders are set and never seen. So the
+  app checks each time it comes to the front and says "Reminders are off" on Tonight, with one
+  button that asks Android again, or opens Android's page for the app once it has stopped asking.
+  A night the other phone hands you gets its reminders without you opening
   the app.
   They are set as exact alarms (`USE_EXACT_ALARM`, granted at install with no prompt): Android
   delivers any other kind up to an hour late when it was set hours ahead. Google Play allows that

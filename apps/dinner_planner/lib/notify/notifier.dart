@@ -10,8 +10,7 @@
 // carried out and shown with a way to undo it. Nothing is changed from a
 // background isolate: the open app and a second writer would undo each other.
 
-import 'dart:ui' show Color;
-
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -24,6 +23,14 @@ abstract class Notifier {
 
   /// Asks Android for leave to post notifications. True when allowed.
   Future<bool> askPermission();
+
+  /// Whether Android shows this app's notifications at all. When it does
+  /// not, every reminder and timer is set and then never seen.
+  Future<bool> allowed();
+
+  /// Opens Android's own notification page for this app: the only way back
+  /// once Android has stopped asking.
+  Future<void> openSettings();
 
   /// Replaces every scheduled reminder with [nudges].
   Future<void> schedule(List<Nudge> nudges);
@@ -55,8 +62,25 @@ class SilentNotifier implements Notifier {
   @override
   Future<void> init() async {}
 
+  /// What Android would answer; a test turns it off.
+  bool allowedNow = true;
+
+  /// False for an Android that has stopped asking and just says no.
+  bool grants = true;
+
+  int settingsOpened = 0;
+
   @override
-  Future<bool> askPermission() async => true;
+  Future<bool> askPermission() async {
+    if (grants) allowedNow = true;
+    return allowedNow;
+  }
+
+  @override
+  Future<bool> allowed() async => allowedNow;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
 
   @override
   Future<void> schedule(List<Nudge> nudges) async => scheduled = nudges;
@@ -209,6 +233,15 @@ class LocalNotifier implements Notifier {
     await init();
     return await _android?.requestNotificationsPermission() ?? false;
   }
+
+  @override
+  Future<bool> allowed() async {
+    await init();
+    return await _android?.areNotificationsEnabled() ?? true;
+  }
+
+  @override
+  Future<void> openSettings() => const MethodChannel('dinner_planner/app').invokeMethod<void>('notificationSettings');
 
   @override
   Future<void> schedule(List<Nudge> nudges) async {

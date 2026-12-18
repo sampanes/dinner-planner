@@ -58,11 +58,20 @@ class SettingsScreen extends StatelessWidget {
           onChanged: model.setRingTimers,
         ),
         const SizedBox(height: 8),
+        if (model.notificationsOff)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Android is not letting this app notify you, so reminders and timers stay silent.',
+              key: const ValueKey('notify-off-note'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton(onPressed: model.allowNotifications, child: const Text('Allow notifications')),
+            OutlinedButton(onPressed: () => model.allowNotifications(orSettings: true), child: const Text('Allow notifications')),
             OutlinedButton(onPressed: model.testReminder, child: const Text('Show me one')),
           ],
         ),
