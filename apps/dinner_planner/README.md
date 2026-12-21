@@ -342,6 +342,26 @@ A recipe says "1 1/2 cups" of cheese and the bag says "8 oz" (`lib/core/amounts.
 Nothing is guessed about how many are in a pack sold by weight (tortillas, buns): those lines
 stay as the recipes wrote them.
 
+## Pictures on the list
+
+A line for something fresh shows a small picture of it, and a tap on the picture opens the whole
+thing: the difference between parsley and cilantro is in the leaves, and a name does not show it.
+The pictures ship inside the app (`assets/produce/`), so they are there in a store with no signal.
+
+Each starts as a sheet: one image with a transparent background and a row of things with clear
+space between them. `tool/cut_produce.py` cuts it at the gaps:
+
+```
+python tool/cut_produce.py herbs.png parsley+,cilantro+,thyme+,chives+
+python tool/cut_produce.py onions.png scallions,shallot,red-onion,yellow-onion,garlic
+```
+
+The names are the ingredients' ids in the recipes, left to right. A `+` crops the small picture
+to the most detailed part, which is right for leaves; anything known by its outline is left
+whole. The script writes both sizes of each as WebP and rewrites `lib/data/pictures.dart`, the
+list of what there is a picture of. An ingredient drawn with another's picture (an onion is a
+yellow one) is named in `lib/data/produce.dart`. The sheets themselves are not kept here.
+
 ## Build and test
 
 The Flutter version is pinned in `.fvmrc`.

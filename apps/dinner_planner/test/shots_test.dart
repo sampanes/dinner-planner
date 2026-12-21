@@ -11,6 +11,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dinner_planner/app_model.dart';
+import 'package:dinner_planner/data/pictures.dart';
+import 'package:dinner_planner/data/produce.dart';
 import 'package:dinner_planner/core/plan.dart';
 import 'package:dinner_planner/data/session.dart';
 import 'package:dinner_planner/data/store.dart';
@@ -160,6 +162,15 @@ void main() {
     final model = AppModel(Session(store: MemoryStore(), client: ntfy.client(), notifier: SilentNotifier()), clock: () => at ?? thursday, open: (_) async => true, labels: labels);
     await model.start();
     await tester.pumpWidget(DinnerApp(model: model));
+    // A test draws before a picture has been read off the disk unless it is
+    // read first, outside the test's pretend clock.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(MaterialApp));
+      for (final id in pictured) {
+        await precacheImage(AssetImage(thumbAsset(id)), context);
+        await precacheImage(AssetImage(wholeAsset(id)), context);
+      }
+    });
     await tester.pumpAndSettle();
     return model;
   }
@@ -222,6 +233,13 @@ void main() {
     await fillWeek(model, me: 'blue');
     await tester.tap(find.text('Shop'));
     await shoot(tester, '11-shop');
+
+    // The whole picture, from a tap on a small one.
+    final pictures = find.byWidgetPredicate((w) => w is InkWell && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('pic-'));
+    await tester.tap(pictures.first);
+    await shoot(tester, '17-shop-picture');
+    await tester.tap(find.byKey(const ValueKey('pic-whole')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('store-add')));
     await tester.pumpAndSettle();

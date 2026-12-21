@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_model.dart';
 import '../data/labels.dart';
+import '../data/produce.dart';
 import '../core/plan.dart';
 import '../core/shopping.dart';
 import '../core/store_order.dart';
@@ -402,6 +403,7 @@ class _ShopTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (pictureOf(line.id) case final picture?) _Picture(picture: picture, name: buy ?? _cap(line.name), faded: got),
             IconButton(
               key: ValueKey('${got ? 'got' : 'shop'}-edit-${line.id}'),
               tooltip: 'What you actually buy',
@@ -409,6 +411,68 @@ class _ShopTile extends StatelessWidget {
               onPressed: () => editProduct(context, model, id: line.id, name: line.name),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the thing looks like, small. A tap opens the whole picture: at this
+/// size an onion is plain, and two bunches of herbs are told apart only by
+/// their leaves.
+class _Picture extends StatelessWidget {
+  const _Picture({required this.picture, required this.name, required this.faded});
+
+  final String picture;
+  final String name;
+  final bool faded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: InkWell(
+        key: ValueKey('pic-$picture'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showDialog<void>(context: context, builder: (_) => _WholePicture(picture: picture, name: name)),
+        child: Opacity(
+          opacity: faded ? 0.4 : 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset(thumbAsset(picture), width: 44, height: 44, fit: BoxFit.contain, semanticLabel: 'Picture of $name'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WholePicture extends StatelessWidget {
+  const _WholePicture({required this.picture, required this.name});
+
+  final String picture;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      key: const ValueKey('pic-whole'),
+      clipBehavior: Clip.antiAlias,
+      // Anywhere on it closes it: one hand is on the cart.
+      child: InkWell(
+        onTap: () => Navigator.of(context).pop(),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A set size, so the box does not jump as the picture arrives.
+              SizedBox(width: 300, height: 340, child: Image.asset(wholeAsset(picture), fit: BoxFit.contain)),
+              const SizedBox(height: 12),
+              Text(name, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+            ],
+          ),
         ),
       ),
     );
