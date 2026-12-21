@@ -15,9 +15,12 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/nudges.dart' show clockText;
+import '../core/plan.dart' show weekdayName;
+
 /// This version, the same as `version:` in pubspec.yaml (a test holds the
 /// two together). A constant, so the background task knows it too.
-const String appVersion = '0.13.1';
+const String appVersion = '0.13.2';
 
 const String _tagPrefix = 'app-v';
 
@@ -35,7 +38,7 @@ int compareVersions(String a, String b) {
 
 /// One published version of the app.
 class Release {
-  const Release({required this.version, required this.url, this.size = 0, this.sha256});
+  const Release({required this.version, required this.url, this.size = 0, this.sha256, this.published});
 
   final String version;
 
@@ -46,13 +49,22 @@ class Release {
   /// The APK's fingerprint as GitHub gives it, in hex; null when it gives none.
   final String? sha256;
 
-  Map<String, Object?> toJson() => {'version': version, 'url': url, 'size': size, 'sha256': ?sha256};
+  /// When GitHub finished building it, in this phone's time.
+  final DateTime? published;
+
+  Map<String, Object?> toJson() => {'version': version, 'url': url, 'size': size, 'sha256': ?sha256, 'published': ?published?.millisecondsSinceEpoch};
 
   static Release? fromJson(Object? raw) {
     if (raw is! Map) return null;
-    final version = raw['version'], url = raw['url'], size = raw['size'], sha = raw['sha256'];
+    final version = raw['version'], url = raw['url'], size = raw['size'], sha = raw['sha256'], published = raw['published'];
     if (version is! String || url is! String || !_fromGitHub(url)) return null;
-    return Release(version: version, url: url, size: size is int ? size : 0, sha256: sha is String ? sha : null);
+    return Release(
+      version: version,
+      url: url,
+      size: size is int ? size : 0,
+      sha256: sha is String ? sha : null,
+      published: published is int ? DateTime.fromMillisecondsSinceEpoch(published) : null,
+    );
   }
 }
 
@@ -70,7 +82,7 @@ Release? newestRelease(Object? releases) {
     if (r is! Map || r['draft'] == true || r['prerelease'] == true) continue;
     final tag = r['tag_name'];
     if (tag is! String || !tag.startsWith(_tagPrefix) || !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(tag.substring(_tagPrefix.length))) continue;
-    final assets = r['assets'];
+    final assets = r['assets'], published = r['published_at'];
     if (assets is! List) continue;
     for (final a in assets) {
       if (a is! Map) continue;
@@ -81,6 +93,7 @@ Release? newestRelease(Object? releases) {
         url: url,
         size: size is int ? size : 0,
         sha256: digest is String && digest.startsWith('sha256:') ? digest.substring(7).toLowerCase() : null,
+        published: published is String ? DateTime.tryParse(published)?.toLocal() : null,
       );
       if (best == null || compareVersions(found.version, best.version) > 0) best = found;
       break;
@@ -93,12 +106,26 @@ Release? newestRelease(Object? releases) {
 /// served from GitHub Pages (`https://<owner>.github.io/<repository>`); null
 /// for a site kept anywhere else.
 Uri? releasesApi(String site) {
+  final project = _project(site);
+  return project == null ? null : Uri.https('api.github.com', '/repos/$project/releases', {'per_page': '20'});
+}
+
+/// Where GitHub keeps the app's pubspec.yaml as the repository has it now:
+/// the version written there is the one being worked on, which is ahead of
+/// the newest release for as long as GitHub is still building it.
+Uri? pubspecApi(String site) {
+  final project = _project(site);
+  return project == null ? null : Uri.https('api.github.com', '/repos/$project/contents/apps/dinner_planner/pubspec.yaml');
+}
+
+/// "owner/repository" for a recipe site on GitHub Pages.
+String? _project(String site) {
   final u = Uri.tryParse(site);
   if (u == null || !u.host.endsWith('.github.io')) return null;
   final owner = u.host.substring(0, u.host.length - '.github.io'.length);
   final repo = u.pathSegments.where((s) => s.isNotEmpty).firstOrNull;
   if (owner.isEmpty || repo == null) return null;
-  return Uri.https('api.github.com', '/repos/$owner/$repo/releases', {'per_page': '20'});
+  return '$owner/$repo';
 }
 
 /// The newest version there is, or null when GitHub cannot be asked.
@@ -108,6 +135,25 @@ Future<Release?> fetchNewest(http.Client client, String site) async {
   final res = await client.get(api, headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 30));
   if (res.statusCode != 200) return null;
   return newestRelease(jsonDecode(utf8.decode(res.bodyBytes)));
+}
+
+/// The version the repository is on, or null when GitHub cannot be asked.
+Future<String?> fetchWorkedOn(http.Client client, String site) async {
+  final api = pubspecApi(site);
+  if (api == null) return null;
+  final res = await client.get(api, headers: {'Accept': 'application/vnd.github.raw+json'}).timeout(const Duration(seconds: 30));
+  if (res.statusCode != 200) return null;
+  return RegExp(r'^version:\s*(\d+\.\d+\.\d+)', multiLine: true).firstMatch(utf8.decode(res.bodyBytes))?.group(1);
+}
+
+/// "today at 2:24 pm", "yesterday at 9:05 am", "on Monday", "on 12/21".
+String builtText(DateTime built, DateTime now) {
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(built.year, built.month, built.day)).inDays;
+  final clock = clockText(built.hour * 60 + built.minute);
+  if (days <= 0) return 'today at $clock';
+  if (days == 1) return 'yesterday at $clock';
+  if (days < 7) return 'on ${weekdayName(built)}';
+  return 'on ${built.month}/${built.day}';
 }
 
 /// The part only Android can do: somewhere to keep the download, and handing

@@ -16,6 +16,7 @@ import 'package:dinner_planner/data/produce.dart';
 import 'package:dinner_planner/core/plan.dart';
 import 'package:dinner_planner/data/session.dart';
 import 'package:dinner_planner/data/store.dart';
+import 'package:dinner_planner/data/updates.dart' show appVersion;
 import 'package:dinner_planner/main.dart';
 import 'package:dinner_planner/notify/notifier.dart';
 import 'package:dinner_planner/ui/scan.dart';
@@ -632,6 +633,32 @@ void main() {
     await shoot(tester, '90-reminders-off');
     await tester.tap(find.text('Settings'));
     await shoot(tester, '91-reminders-off-settings');
+    await finish(tester);
+  }, skip: shotsDir == null);
+
+  testWidgets('shots: a new version, and one still being built', (tester) async {
+    String release(String version) => jsonEncode([
+          {'tag_name': 'app-v$version', 'published_at': thursday.subtract(const Duration(hours: 3)).toUtc().toIso8601String(), 'assets': [
+            {'name': 'dinner-planner-$version.apk', 'size': 0, 'browser_download_url': 'https://github.com/sampanes/dinner-planner/releases/download/app-v$version/dinner-planner-$version.apk'},
+          ]},
+        ]);
+    ntfy.releasesJson = release('0.98.0');
+    addTearDown(() {
+      ntfy.releasesJson = null;
+      ntfy.workedOn = null;
+    });
+    final model = await start(tester);
+    await fillWeek(model, me: 'blue');
+    await shoot(tester, '92-update-built-when');
+    ntfy.workedOn = '0.99.0';
+    await tester.runAsync(model.checkForUpdate);
+    await shoot(tester, '93-update-newer-being-built');
+    ntfy.releasesJson = release(appVersion);
+    await tester.runAsync(model.checkForUpdate);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('update-check')), 300, scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first);
+    await shoot(tester, '94-settings-being-built');
     await finish(tester);
   }, skip: shotsDir == null);
 

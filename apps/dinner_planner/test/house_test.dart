@@ -115,9 +115,9 @@ Future<AppModel> startApp(WidgetTester tester, FakeNtfy ntfy, {Clock? clock, Ins
   return model;
 }
 
-String releases(String version, {String? sha, int? size}) => jsonEncode([
+String releases(String version, {String? sha, int? size, String? published}) => jsonEncode([
       {'tag_name': 'v-site-1', 'assets': []},
-      {'tag_name': 'app-v$version', 'draft': false, 'prerelease': false, 'assets': [
+      {'tag_name': 'app-v$version', 'draft': false, 'prerelease': false, 'published_at': published, 'assets': [
         {'name': 'dinner-planner-$version.apk', 'size': size ?? 0, 'digest': sha == null ? null : 'sha256:$sha', 'browser_download_url': 'https://github.com/sampanes/dinner-planner/releases/download/app-v$version/dinner-planner-$version.apk'},
       ]},
       {'tag_name': 'app-v0.8.0', 'assets': [
@@ -447,6 +447,91 @@ void main() {
       await again.load();
       expect((again.updateReady, again.newest?.version), (true, '0.99.0'));
       await m.sleep();
+    });
+
+    test('a version still being built is waited for, not announced behind', () async {
+      // The phone is two behind: 0.98.0 is released, 0.99.0 was pushed a
+      // minute ago and GitHub is building it.
+      final ntfy = FakeNtfy()
+        ..releasesJson = releases('0.98.0', published: thursday.subtract(const Duration(hours: 3)).toUtc().toIso8601String())
+        ..workedOn = '0.99.0';
+      final clock = Clock(thursday);
+      final store = MemoryStore();
+      final m = await phone(ntfy, clock: clock, store: store);
+      expect(await m.session.checkUpdate(clock.now, force: true), isFalse, reason: 'not said: a newer one is minutes away');
+      expect((m.updateReady, m.newestVersion, m.comingVersion), (true, '0.98.0', '0.99.0'));
+      expect(m.newestBuilt, 'today at 1:30 pm');
+
+      // Kept, and asked again soon, not in half a day.
+      final again = Session(store: store, client: ntfy.client(), notifier: SilentNotifier());
+      await again.load();
+      expect(again.comingVersion(clock.now), '0.99.0');
+      final asked = ntfy.asked.length;
+      clock.now = thursday.add(const Duration(minutes: 5));
+      expect(await m.session.checkUpdate(clock.now), isFalse);
+      expect(ntfy.asked, hasLength(asked), reason: 'asked five minutes ago');
+
+      // The build finishes: one update, said once.
+      ntfy.releasesJson = releases('0.99.0');
+      clock.now = thursday.add(const Duration(minutes: 16));
+      expect(await m.session.checkUpdate(clock.now), isTrue);
+      expect((m.newestVersion, m.comingVersion), ('0.99.0', null));
+      await m.sleep();
+    });
+
+    test('a build that never turns up stops being waited for', () async {
+      final ntfy = FakeNtfy()
+        ..releasesJson = releases('0.98.0')
+        ..workedOn = '0.99.0';
+      final clock = Clock(thursday);
+      final m = await phone(ntfy, clock: clock);
+      expect(await m.session.checkUpdate(clock.now, force: true), isFalse);
+      expect(m.comingVersion, '0.99.0');
+      clock.now = thursday.add(const Duration(minutes: 45));
+      expect(m.comingVersion, isNull, reason: 'a build takes a quarter of an hour');
+      expect(await m.session.checkUpdate(clock.now, force: true), isTrue, reason: 'the released one is the one to have');
+      expect(m.comingVersion, isNull);
+
+      // On the newest already, with the repository no further on.
+      ntfy
+        ..releasesJson = releases(appVersion)
+        ..workedOn = appVersion;
+      expect(await m.session.checkUpdate(clock.now, force: true), isFalse);
+      expect((m.updateReady, m.comingVersion), (false, null));
+      await m.sleep();
+    });
+
+    test('when a version was built is said the way a person would', () {
+      final now = DateTime(2026, 12, 21, 14, 40);
+      expect(builtText(DateTime(2026, 12, 21, 14, 24), now), 'today at 2:24 pm');
+      expect(builtText(DateTime(2026, 12, 20, 9, 5), now), 'yesterday at 9:05 am');
+      expect(builtText(DateTime(2026, 12, 17, 17, 50), now), 'on Thursday');
+      expect(builtText(DateTime(2026, 11, 24, 22, 57), now), 'on 11/24');
+      expect(pubspecApi('https://sampanes.github.io/dinner-planner').toString(), 'https://api.github.com/repos/sampanes/dinner-planner/contents/apps/dinner_planner/pubspec.yaml');
+    });
+
+    testWidgets('the card and Settings say a newer one is being built', (tester) async {
+      final ntfy = FakeNtfy()
+        ..releasesJson = releases('0.98.0', published: thursday.subtract(const Duration(hours: 3)).toUtc().toIso8601String())
+        ..workedOn = '0.99.0';
+      final model = await startApp(tester, ntfy);
+      await model.setMe('blue');
+      await tester.pumpAndSettle();
+      expect(find.text('Version 0.98.0 is ready'), findsOneWidget);
+      expect(find.textContaining('Built today at 1:30 pm.'), findsOneWidget);
+      expect(find.text('Version 0.99.0 is being built right now. Wait a few minutes and it is one update, not two.'), findsOneWidget);
+
+      // On the newest release, with the next one on its way.
+      ntfy.releasesJson = releases(appVersion);
+      await tester.runAsync(model.checkForUpdate);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('update-card')), findsNothing);
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('version-line')), 300, scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first);
+      expect(find.text('Version $appVersion'), findsOneWidget);
+      expect(find.text('Version 0.99.0 is being built right now. Look again in a few minutes.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('update-check')), findsOneWidget);
     });
 
     test('Update fetches the file, checks it is the one GitHub published, and hands it to Android', () async {

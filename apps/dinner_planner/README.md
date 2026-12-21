@@ -453,6 +453,14 @@ and the SHA-256 GitHub publishes for it, and hands it to Android's installer, wh
 installing. The first time, Android asks the owner to let Dinner Planner install apps. Android
 itself refuses a file that is not signed with the app's key.
 
+A release appears about a quarter of an hour after the change it holds, and until then the newest
+release is the one before. So the phone also reads which version the repository's `pubspec.yaml`
+is on (one more request to GitHub). While that is ahead of the newest release, a version is being
+built: the card says so ("wait a few minutes and it is one update, not two"), Settings says so on
+a phone that has the newest release already, no notification is sent, and GitHub is asked again
+every ten minutes. A build that has not turned up after forty minutes is taken to have failed and
+is no longer waited for. The card also says when its version was built.
+
 Each phone also tells the other which version it runs (`ver/<device>`), and the line at the foot
 of Tonight says when the two differ: an older phone ignores the facts a newer one writes.
 

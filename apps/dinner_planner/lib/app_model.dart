@@ -488,6 +488,15 @@ class AppModel extends ChangeNotifier {
   /// The newest version there is, as far as the phone knows.
   String? get newestVersion => session.newest?.version;
 
+  /// When that version was built: "today at 2:24 pm".
+  String? get newestBuilt {
+    final built = session.newest?.published;
+    return built == null ? null : builtText(built, now);
+  }
+
+  /// A still newer version that GitHub is building right now.
+  String? get comingVersion => session.comingVersion(now);
+
   /// How far along the download is (0 to 1) while an update is being fetched.
   double? updateProgress;
 

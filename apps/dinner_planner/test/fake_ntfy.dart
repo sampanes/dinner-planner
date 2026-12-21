@@ -48,6 +48,9 @@ class FakeNtfy {
   /// What GitHub lists as the project's releases, and the file each one's
   /// download link serves; null answers 404, as for a project with none.
   String? releasesJson;
+
+  /// The version the repository's pubspec.yaml is on; null answers 404.
+  String? workedOn;
   final Map<String, List<int>> downloads = {};
   final List<String> asked = [];
 
@@ -63,6 +66,10 @@ class FakeNtfy {
           final p = openFoodFacts[code];
           if (p == null) return http.Response(jsonEncode({'code': code, 'status': 0, 'status_verbose': 'product not found'}), 404, headers: json);
           return http.Response(jsonEncode({'code': code, 'status': 1, 'product': p}), 200, headers: json);
+        }
+        if (request.url.host == 'api.github.com' && path.endsWith('/pubspec.yaml')) {
+          final version = workedOn;
+          return version == null ? http.Response('{}', 404) : http.Response('name: dinner_planner\nversion: $version+99\n', 200);
         }
         if (request.url.host == 'api.github.com') {
           asked.add(path);

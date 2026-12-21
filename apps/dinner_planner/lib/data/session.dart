@@ -48,6 +48,11 @@ String versionKey(String dev) => 'ver/$dev';
 /// How often the phone asks whether there is a newer version.
 const Duration updateCheckEvery = Duration(hours: 12);
 
+/// While a version is being built GitHub is asked this often, and a build
+/// that has not turned up after [buildTakesAtMost] is taken to have failed.
+const Duration buildCheckEvery = Duration(minutes: 10);
+const Duration buildTakesAtMost = Duration(minutes: 40);
+
 /// A timer started on the recipe page and handed to the phone to ring.
 typedef KitchenTimer = ({int id, String label, DateTime end, String slug});
 
@@ -125,6 +130,20 @@ class Session {
 
   /// True when a newer version than this one is waiting.
   bool get updateReady => newest != null && compareVersions(newest!.version, appVersion) > 0;
+
+  /// A version the repository is on that has no release yet, and when this
+  /// phone first saw that: GitHub is still building it.
+  String? coming;
+  DateTime? comingSince;
+
+  /// The version GitHub is building right now, or null: one newer than this
+  /// phone's and than the newest release, first seen a short while ago.
+  String? comingVersion(DateTime now) {
+    final version = coming, since = comingSince;
+    if (version == null || since == null || now.difference(since).abs() > buildTakesAtMost) return null;
+    if (compareVersions(version, appVersion) <= 0) return null;
+    return newest == null || compareVersions(version, newest!.version) > 0 ? version : null;
+  }
 
   Plan get plan => Plan(core);
 
@@ -245,11 +264,20 @@ class Session {
     final asked = update is Map ? update['at'] : null, told = update is Map ? update['told'] : null;
     newestAt = asked is int ? DateTime.fromMillisecondsSinceEpoch(asked) : null;
     newestTold = told is String ? told : null;
+    final ahead = update is Map ? update['coming'] : null, since = update is Map ? update['comingSince'] : null;
+    coming = ahead is String ? ahead : null;
+    comingSince = since is int ? DateTime.fromMillisecondsSinceEpoch(since) : null;
   }
 
   Future<void> saveTimers() => store.writeJson(_timersKey, [for (final t in timers) {'id': t.id, 'label': t.label, 'end': t.end.millisecondsSinceEpoch, 'slug': t.slug}]);
 
-  Future<void> _saveUpdate() => store.writeJson(_updateKey, {'release': newest?.toJson(), 'at': newestAt?.millisecondsSinceEpoch, 'told': newestTold});
+  Future<void> _saveUpdate() => store.writeJson(_updateKey, {
+        'release': newest?.toJson(),
+        'at': newestAt?.millisecondsSinceEpoch,
+        'told': newestTold,
+        'coming': coming,
+        'comingSince': comingSince?.millisecondsSinceEpoch,
+      });
 
   /// Says which version this phone runs, where the other phone can read it.
   /// True when that was news.
@@ -269,11 +297,20 @@ class Session {
   }
 
   /// Asks GitHub for the newest version, at most every [updateCheckEvery]
-  /// unless [force]. True when a version newer than this one was found that
-  /// the phone had not been told about before.
+  /// unless [force], and sooner while one is being built. True when a
+  /// version newer than this one was found that the phone had not been told
+  /// about before.
+  ///
+  /// A release appears a quarter of an hour after the change it holds. In
+  /// between, the newest release is the one before, and a phone behind by
+  /// two would be offered that and then, minutes later, the next. So the
+  /// phone also reads which version the repository is on: while that is
+  /// ahead of the newest release, nothing is announced, and the card says a
+  /// newer one is on its way.
   Future<bool> checkUpdate(DateTime now, {bool force = false}) async {
     final last = newestAt;
-    if (!force && last != null && now.difference(last).abs() < updateCheckEvery) return false;
+    final every = comingVersion(now) == null ? updateCheckEvery : buildCheckEvery;
+    if (!force && last != null && now.difference(last).abs() < every) return false;
     try {
       final found = await fetchNewest(client, site);
       if (found == null) return false;
@@ -281,8 +318,23 @@ class Session {
     } on Exception {
       return false;
     }
+    String? ahead;
+    try {
+      ahead = await fetchWorkedOn(client, site);
+    } on Exception {
+      // Not knowing is the same as nothing being built.
+    }
+    if (ahead != null && compareVersions(ahead, newest!.version) > 0) {
+      if (coming != ahead) {
+        coming = ahead;
+        comingSince = now;
+      }
+    } else {
+      coming = null;
+      comingSince = null;
+    }
     newestAt = now;
-    final fresh = updateReady && newestTold != newest!.version;
+    final fresh = updateReady && comingVersion(now) == null && newestTold != newest!.version;
     if (fresh) newestTold = newest!.version;
     await _saveUpdate();
     return fresh;

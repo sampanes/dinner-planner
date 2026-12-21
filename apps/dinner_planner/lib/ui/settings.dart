@@ -144,14 +144,24 @@ class _Version extends StatelessWidget {
     final faded = theme.colorScheme.onSurfaceVariant;
     final note = model.versionNote;
     final newest = model.newestVersion;
+    final coming = model.comingVersion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Version $appVersion${newest != null && !model.updateReady ? ', the newest there is.' : ''}',
+          'Version $appVersion${newest != null && !model.updateReady && coming == null ? ', the newest there is.' : ''}',
           key: const ValueKey('version-line'),
           style: theme.textTheme.bodyLarge,
         ),
+        if (coming != null && !model.updateReady)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Version $coming is being built right now. Look again in a few minutes.',
+              key: const ValueKey('version-coming'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
+            ),
+          ),
         if (note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(note, key: const ValueKey('version-note'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary))),
         const SizedBox(height: 8),
         if (model.updateReady || model.updateProgress != null)
