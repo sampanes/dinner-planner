@@ -22,6 +22,7 @@ import 'package:dinner_planner/notify/notifier.dart';
 import 'package:dinner_planner/ui/scan.dart';
 import 'package:dinner_planner/ui/settings.dart';
 import 'package:dinner_planner/ui/shop.dart';
+import 'package:dinner_planner/ui/theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,6 +46,8 @@ Future<void> loadFonts() async {
   await roboto.load();
   await (FontLoader('MaterialIcons')..addFont(bytes('materialicons-regular.otf'))).load();
   await (FontLoader('monospace')..addFont(bytes('roboto-regular.ttf'))).load();
+  final serif = File('assets/fonts/DMSerifDisplay-Regular.ttf').readAsBytesSync();
+  await (FontLoader(displayFont)..addFont(Future.value(ByteData.view(serif.buffer)))).load();
 }
 
 /// Serves the downloaded photos to Image.network.

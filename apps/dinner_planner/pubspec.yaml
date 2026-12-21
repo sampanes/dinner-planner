@@ -16,7 +16,7 @@ publish_to: "none"
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.13.3+20
+version: 0.14.0+21
 
 environment:
   sdk: ^3.13.5
@@ -70,6 +70,17 @@ flutter:
   # tool/cut_produce.py.
   assets:
     - assets/produce/
+    # The picture beside each section's heading on the list (the same script,
+    # with --sections).
+    - assets/sections/
+    - assets/fonts/OFL.txt
+
+  # The serif the titles are set in (lib/ui/theme.dart), under the Open Font
+  # License beside it.
+  fonts:
+    - family: DM Serif Display
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

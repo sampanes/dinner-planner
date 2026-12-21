@@ -26,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        Text('Settings', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('Settings', style: theme.textTheme.headlineSmall),
         heading('The two of you'),
         for (final who in people) _PersonRow(model: model, who: who),
         heading('Reminders on your nights'),

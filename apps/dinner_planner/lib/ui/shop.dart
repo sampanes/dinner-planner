@@ -97,9 +97,20 @@ class ShopScreen extends StatelessWidget {
     final soft = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final any = groups.isNotEmpty || check.isNotEmpty || done.isNotEmpty || likely.isNotEmpty;
 
-    Widget heading(String text) => Padding(
+    // A section of the store has its picture beside its name, a landmark to
+    // scroll to, and how many lines are still to find there.
+    Widget heading(String text, {String? section, int? left}) => Padding(
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 4),
-          child: Text(text, style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          child: Row(
+            children: [
+              if (section != null && sections.containsKey(section)) ...[
+                Image.asset(sectionAsset(section), width: 30, height: 30, excludeFromSemantics: true),
+                const SizedBox(width: 10),
+              ],
+              Expanded(child: Text(text, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+              if (left != null) Text('$left', key: ValueKey('left-$section'), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
+          ),
         );
 
     final String lead;
@@ -117,7 +128,7 @@ class ShopScreen extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Shopping list', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+            Expanded(child: Text('Shopping list', style: theme.textTheme.headlineSmall)),
             if (model.recipes.isNotEmpty)
               IconButton(key: const ValueKey('shop-house'), tooltip: 'What is in the house', icon: const Icon(Icons.kitchen_outlined), onPressed: () => HousePage.open(context, model)),
             IconButton(key: const ValueKey('shop-add'), tooltip: 'Add something else', icon: const Icon(Icons.add), onPressed: () => _add(context)),
@@ -150,7 +161,7 @@ class ShopScreen extends StatelessWidget {
             child: Text('Always have something in the house? Press and hold its line, and no dinner will ask for it again.', key: const ValueKey('staple-hint'), style: soft),
           ),
         for (final g in groups) ...[
-          heading(sections[g.section] ?? g.section),
+          heading(sections[g.section] ?? g.section, section: g.section, left: g.lines.length),
           for (final l in g.lines) _ShopTile(model: model, line: l, got: false),
         ],
         if (groups.isEmpty && likely.isEmpty && done.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('Everything is in the house.', style: theme.textTheme.titleMedium)),

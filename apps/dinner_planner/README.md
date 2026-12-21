@@ -367,6 +367,21 @@ zucchini lying at a slant over the end of a cucumber, two heads of leaves that t
 apart by shape, and each picture then shows only its own thing; that needs scipy as well as
 Pillow and numpy. Either way `--contact preview.png` writes a picture of the result to look at.
 
+## How it looks
+
+`lib/ui/theme.dart` is the one place that says how the app looks: the colors (warm paper,
+terracotta, a herb green), the serif the titles are set in (DM Serif Display, carried in
+`assets/fonts` with its Open Font License), and the corners of buttons, cards and sheets. A
+screen asks the theme for all of these and names no color or font of its own, so a change of
+look is a change to that file. `test/theme_test.dart` holds it to three promises: text keeps
+its contrast against every background it sits on, in the light theme and the dark one; no file
+under `lib/ui` but the theme names a color or a font; and a title is never asked for bold, which
+the serif does not have.
+
+Each section of the shopping list has a small picture beside its name and the number of lines
+still to find there (`assets/sections/`, cut by `tool/cut_produce.py --sections`). A day on the
+Week shows its dinner's photo.
+
 ## Build and test
 
 The Flutter version is pinned in `.fvmrc`.

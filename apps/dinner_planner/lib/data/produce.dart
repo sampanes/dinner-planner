@@ -16,6 +16,10 @@ const Map<String, String> sameAs = {
   'parmesan-cheese-block': 'parmesan-cheese',
 };
 
+/// The picture beside a section's heading on the list; there is one for
+/// every key of `sections` (a test holds the two together).
+String sectionAsset(String section) => 'assets/sections/$section.webp';
+
 /// The picture for an ingredient, or null when there is none.
 String? pictureOf(String id) {
   final p = sameAs[id] ?? id;

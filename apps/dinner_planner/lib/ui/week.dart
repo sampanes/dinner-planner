@@ -5,6 +5,7 @@ import '../core/plan.dart';
 import '../core/sync_core.dart';
 import '../data/autoplan.dart';
 import 'parts.dart';
+import 'theme.dart';
 
 class WeekScreen extends StatelessWidget {
   const WeekScreen({super.key, required this.model});
@@ -32,7 +33,7 @@ class WeekScreen extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('The next two weeks', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+            Expanded(child: Text('The next two weeks', style: theme.textTheme.headlineSmall)),
             IconButton(
               key: const ValueKey('fill-week'),
               tooltip: 'Add dinners from the kitchen plan',
@@ -78,16 +79,30 @@ class _DayCard extends StatelessWidget {
       key: ValueKey('day-$day'),
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: mine ? BorderSide(color: theme.colorScheme.primary, width: 2) : BorderSide.none,
+        borderRadius: BorderRadius.circular(cornerCard),
+        side: mine ? BorderSide(color: theme.colorScheme.primary, width: 2) : BorderSide(color: theme.colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => pickDinner(context, model, day, '${weekdayName(date)}, ${monthDay(date)}'),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
+              // The dinner's photo: a week of them is read faster than a
+              // week of names. An empty night shows where to tap.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(cornerSmall),
+                child: slug != null
+                    ? RecipePhoto(url: model.session.recipe(slug)?.thumb, width: 56, height: 56)
+                    : Container(
+                        width: 56,
+                        height: 56,
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: Icon(off == null ? Icons.add : Icons.event_busy_outlined, color: theme.colorScheme.outline),
+                      ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

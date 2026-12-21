@@ -63,7 +63,7 @@ class _TimerPageState extends State<TimerPage> {
                   Text(
                     end == null ? 'Timer stopped' : 'Rings at ${clockText(end.hour * 60 + end.minute)}',
                     key: const ValueKey('timer-said'),
-                    style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.headlineMedium,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),

@@ -6,6 +6,7 @@ import '../core/plan.dart';
 import '../core/sync_core.dart';
 import '../data/recipes.dart';
 import 'parts.dart';
+import 'theme.dart';
 import 'update_card.dart';
 
 class TonightScreen extends StatelessWidget {
@@ -27,9 +28,9 @@ class TonightScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        Text('${weekdayName(now)}, ${monthDay(now)}', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 4),
-        Text(_headline(day), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text('${weekdayName(now)}, ${monthDay(now)}'.toUpperCase(), style: eyebrow(theme)),
+        const SizedBox(height: 6),
+        Text(_headline(day), style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
         if (model.updateReady || model.updateProgress != null) ...[UpdateCard(model: model), const SizedBox(height: 12)],
         if (me != null && model.notificationsOff) ...[_NotifyCard(model: model), const SizedBox(height: 12)],

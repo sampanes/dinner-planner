@@ -306,6 +306,9 @@ void main() {
       expect(find.text('Probably in the house'), findsOneWidget);
       expect(find.textContaining('In the house since today'), findsOneWidget);
 
+      // Scrolled until its edge showed: bring the whole line up before tapping.
+      await tester.ensureVisible(find.byKey(const ValueKey('likely-gone-sour-cream')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('likely-gone-sour-cream')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('likely-sour-cream')), findsNothing);
@@ -313,6 +316,8 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byKey(const ValueKey('likely-sour-cream')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.byKey(const ValueKey('likely-sour-cream')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('likely-sour-cream')));
       await tester.pumpAndSettle();
       expect(ids(model.shoppingGot), contains('sour-cream'));

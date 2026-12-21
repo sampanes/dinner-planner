@@ -12,6 +12,7 @@ then rewrites lib/data/pictures.dart from what is in that folder.
     python tool/cut_produce.py SHEET.png parsley+,cilantro+,thyme+,chives+
     python tool/cut_produce.py SHEET.png garlic,shallot --contact preview.png
     python tool/cut_produce.py --index        # only rewrite pictures.dart
+    python tool/cut_produce.py SHEET.png produce,bakery,deli,meat --sections
 
 Each name is the ingredient's id in the recipes. A "+" after it crops the
 small picture to the most detailed part: right for leaves, where the leaf
@@ -26,6 +27,10 @@ shape instead, and each picture shows only its own thing. Always look at
 the preview: a cut through the wrong place is easy to see and the script
 cannot tell.
 
+With --sections the names are the list's sections (the keys of `sections`
+in lib/core/store_order.dart), and each thing is written once, small, as
+assets/sections/<key>.webp: the picture beside a section's heading.
+
 The sheet itself is not kept in the repository; the cut pictures are.
 Needs Pillow and numpy, and scipy for a sheet with no clear space.
 """
@@ -36,6 +41,7 @@ import sys
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(APP, 'assets', 'produce')
+SECTIONS = os.path.join(APP, 'assets', 'sections')
 INDEX = os.path.join(APP, 'lib', 'data', 'pictures.dart')
 
 WHOLE = 640  # longest side of the picture a tap opens
@@ -166,7 +172,7 @@ def by_shape(solid, count):
     return owner
 
 
-def cut(sheet, names, contact):
+def cut(sheet, names, contact, sections=False):
     import numpy as np
     from PIL import Image
 
@@ -186,7 +192,8 @@ def cut(sheet, names, contact):
     gy, gx = np.gradient(lum)
     detail = np.hypot(gx, gy) * alpha
 
-    os.makedirs(OUT, exist_ok=True)
+    out = SECTIONS if sections else OUT
+    os.makedirs(out, exist_ok=True)
     shown = []
     for number, name in enumerate(names, start=1):
         crop = name.endswith('+')
@@ -202,7 +209,8 @@ def cut(sheet, names, contact):
 
         big = whole.copy()
         big.thumbnail((WHOLE, WHOLE), Image.LANCZOS)
-        big.save(os.path.join(OUT, f'{name}.webp'), 'WEBP', quality=82, method=6)
+        if not sections:
+            big.save(os.path.join(out, f'{name}.webp'), 'WEBP', quality=82, method=6)
 
         if crop:
             side = min(w, h, int(0.5 * max(w, h)))
@@ -213,10 +221,11 @@ def cut(sheet, names, contact):
             fitted.thumbnail((THUMB, THUMB), Image.LANCZOS)
             small = Image.new('RGBA', (THUMB, THUMB), (0, 0, 0, 0))
             small.paste(fitted, ((THUMB - fitted.width) // 2, (THUMB - fitted.height) // 2))
-        small.save(os.path.join(OUT, f'{name}.thumb.webp'), 'WEBP', quality=80, method=6)
+        files = [f'{name}.webp'] if sections else [f'{name}.webp', f'{name}.thumb.webp']
+        small.save(os.path.join(out, files[-1]), 'WEBP', quality=80, method=6)
 
-        kb = [os.path.getsize(os.path.join(OUT, f)) / 1024 for f in (f'{name}.webp', f'{name}.thumb.webp')]
-        print(f'{name}: {w}x{h}{", cropped" if crop else ""}; {kb[0]:.0f} KB + {kb[1]:.1f} KB')
+        kb = ' + '.join(f'{os.path.getsize(os.path.join(out, f)) / 1024:.1f} KB' for f in files)
+        print(f'{name}: {w}x{h}{", cropped" if crop else ""}; {kb}')
         shown.append((name, big, small))
 
     if contact:
@@ -242,12 +251,14 @@ def main():
     p.add_argument('names', nargs='?', help='ids left to right, comma separated; "+" after one crops its small picture')
     p.add_argument('--contact', help='also write a preview image here')
     p.add_argument('--index', action='store_true', help='only rewrite lib/data/pictures.dart')
+    p.add_argument('--sections', action='store_true', help="the names are the list's sections; write assets/sections/<key>.webp")
     args = p.parse_args()
     if not args.index:
         if not args.sheet or not args.names:
             p.error('give a sheet and the names on it, or --index')
-        cut(args.sheet, [n.strip() for n in args.names.split(',') if n.strip()], args.contact)
-    write_index()
+        cut(args.sheet, [n.strip() for n in args.names.split(',') if n.strip()], args.contact, sections=args.sections)
+    if not args.sections:
+        write_index()
 
 
 if __name__ == '__main__':
