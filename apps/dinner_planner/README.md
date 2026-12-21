@@ -348,8 +348,8 @@ A line for something fresh shows a small picture of it, and a tap on the picture
 thing: the difference between parsley and cilantro is in the leaves, and a name does not show it.
 The pictures ship inside the app (`assets/produce/`), so they are there in a store with no signal.
 
-Each starts as a sheet: one image with a transparent background and a row of things with clear
-space between them. `tool/cut_produce.py` cuts it at the gaps:
+Each starts as a sheet: one image with a transparent background and a row of things.
+`tool/cut_produce.py` cuts it into its things:
 
 ```
 python tool/cut_produce.py herbs.png parsley+,cilantro+,thyme+,chives+
@@ -361,6 +361,11 @@ to the most detailed part, which is right for leaves; anything known by its outl
 whole. The script writes both sizes of each as WebP and rewrites `lib/data/pictures.dart`, the
 list of what there is a picture of. An ingredient drawn with another's picture (an onion is a
 yellow one) is named in `lib/data/produce.dart`. The sheets themselves are not kept here.
+
+A sheet with clear space from top to bottom between its things is cut there. One without (a
+zucchini lying at a slant over the end of a cucumber, two heads of leaves that touch) is told
+apart by shape, and each picture then shows only its own thing; that needs scipy as well as
+Pillow and numpy. Either way `--contact preview.png` writes a picture of the result to look at.
 
 ## Build and test
 
