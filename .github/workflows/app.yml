@@ -114,8 +114,26 @@ jobs:
           } > android/key.properties
       - if: steps.plan.outputs.go == 'true'
         run: flutter pub get
-      - if: steps.plan.outputs.go == 'true'
-        run: flutter build apk --release
+      # Tried twice, because a build that fails in its first minute has nearly
+      # always lost a download. Why an attempt failed goes on the run's page
+      # as an annotation, where it can be read without opening the log.
+      - name: Build the APK
+        if: steps.plan.outputs.go == 'true'
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/build.log"
+          for attempt in 1 2; do
+            if flutter build apk --release 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            why="$(awk '/^\* What went wrong:/{on=1} /^\* Try:/{on=0} on' "$log" | head -n 30)"
+            if [ -z "$why" ]; then
+              why="$(grep -v '^[[:space:]]*$' "$log" | tail -n 25)"
+            fi
+            why="$(printf '%s' "$why" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            echo "::error title=Build attempt $attempt failed::$why"
+          done
+          exit 1
       - name: Publish the release
         if: steps.plan.outputs.go == 'true'
         env:
