@@ -8,7 +8,13 @@ import 'pictures.dart';
 
 /// Ingredients drawn with another's picture: what a recipe calls an onion is
 /// a yellow one.
-const Map<String, String> sameAs = {'onion': 'yellow-onion'};
+const Map<String, String> sameAs = {
+  'onion': 'yellow-onion',
+  'bell-pepper': 'green-bell-pepper',
+  'cheese-tortelloni': 'tortelloni',
+  'diced-chicken-thighs': 'chicken-thighs',
+  'parmesan-cheese-block': 'parmesan-cheese',
+};
 
 /// The picture for an ingredient, or null when there is none.
 String? pictureOf(String id) {

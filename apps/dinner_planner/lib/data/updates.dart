@@ -20,7 +20,7 @@ import '../core/plan.dart' show weekdayName;
 
 /// This version, the same as `version:` in pubspec.yaml (a test holds the
 /// two together). A constant, so the background task knows it too.
-const String appVersion = '0.13.2';
+const String appVersion = '0.13.3';
 
 const String _tagPrefix = 'app-v';
 

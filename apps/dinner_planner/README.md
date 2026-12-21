@@ -344,7 +344,7 @@ stay as the recipes wrote them.
 
 ## Pictures on the list
 
-A line for something fresh shows a small picture of it, and a tap on the picture opens the whole
+A line for something fresh, a pasta, a cut of chicken or a cheese shows a small picture of it, and a tap on the picture opens the whole
 thing: the difference between parsley and cilantro is in the leaves, and a name does not show it.
 The pictures ship inside the app (`assets/produce/`), so they are there in a store with no signal.
 
