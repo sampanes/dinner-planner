@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../app_model.dart';
 import '../core/plan.dart';
+import '../data/recipes.dart';
+import 'theme.dart';
 
 export 'picker.dart';
 
@@ -47,6 +49,96 @@ class RecipePhoto extends StatelessWidget {
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => blank,
       loadingBuilder: (_, child, progress) => progress == null ? child : blank,
+    );
+  }
+}
+
+/// A dinner's photo that opens large when tapped: two fingers look closer,
+/// and a tap, the cross or Back closes it. [shown] is the copy already on the
+/// screen, which is there at once while the big one arrives. With [pick], a
+/// button of that name is under the big photo, and [onPick] runs when it is
+/// pressed, so looking closer never costs a step.
+class Enlarges extends StatelessWidget {
+  const Enlarges({super.key, required this.recipe, required this.shown, required this.child, this.pick, this.onPick});
+
+  final Recipe? recipe;
+  final String? shown;
+  final Widget child;
+  final String? pick;
+  final VoidCallback? onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final recipe = this.recipe;
+    if (recipe == null || recipe.image == null) return child;
+    return Semantics(
+      button: true,
+      label: 'See the photo of ${recipe.name} larger',
+      child: GestureDetector(
+        onTap: () async {
+          final picked = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(fullscreenDialog: true, builder: (_) => _BigPhoto(recipe: recipe, shown: shown, pick: pick)),
+          );
+          if (picked ?? false) onPick?.call();
+        },
+        child: child,
+      ),
+    );
+  }
+}
+
+class _BigPhoto extends StatelessWidget {
+  const _BigPhoto({required this.recipe, required this.shown, required this.pick});
+
+  final Recipe recipe;
+  final String? shown;
+  final String? pick;
+
+  @override
+  Widget build(BuildContext context) {
+    // Always the dark look, which a photo reads best against.
+    final theme = appTheme(Brightness.dark);
+    final shown = this.shown;
+    final big = recipe.big;
+    final pick = this.pick;
+    Widget layer(String url) => Positioned.fill(child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()));
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        key: const ValueKey('photo-page'),
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(key: const ValueKey('photo-close'), tooltip: 'Close', icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  key: const ValueKey('photo-big'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).pop(),
+                  child: InteractiveViewer(
+                    maxScale: 5,
+                    child: Stack(children: [if (shown != null) layer(shown), if (big != null) layer(big)]),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: Text(recipe.name, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+              ),
+              if (pick != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: FilledButton(key: const ValueKey('photo-pick'), onPressed: () => Navigator.of(context).pop(true), child: Text(pick)),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -270,7 +270,11 @@ class _TonightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (slug != null) AspectRatio(aspectRatio: 3 / 2, child: RecipePhoto(url: recipe?.image)),
+          if (slug != null)
+            AspectRatio(
+              aspectRatio: 3 / 2,
+              child: Enlarges(key: const ValueKey('tonight-photo'), recipe: recipe, shown: recipe?.image, child: RecipePhoto(url: recipe?.image)),
+            ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(

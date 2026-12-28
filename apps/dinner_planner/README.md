@@ -11,6 +11,8 @@ all of that, and none of it is written to the repository.
   off, and once dinner time has come it asks how the dinner was, with five stars. With nothing
   planned it offers "What can I make with what's here?". A line under "Coming up" counts the
   dinners eaten at home this week and how many of them this phone's owner cooked.
+  A tap on the dinner's photo opens it large, to look closer with two fingers; in the list of
+  dinners to pick from, the same tap on a small photo does it, with "Pick this dinner" under it.
 - **Week**: the next fourteen days. Tap a day to pick dinner, tap a name to say who cooks. "Fill
   the empty nights" drafts a dinner and a cook for each empty night of the coming week, to look
   over and take with one tap ("A drafted week" below). The playlist button adds the dinners from

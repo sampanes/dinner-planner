@@ -69,6 +69,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets("a dinner's photo opens large: in the picker it can be picked from there, on Tonight it only shows", (tester) async {
+    final model = await startApp(tester, FakeNtfy());
+    await tester.tap(find.byKey(const ValueKey('me-blue')));
+    await tester.pumpAndSettle();
+    final page = find.byKey(const ValueKey('photo-page'));
+    Finder asked(String url) => find.byWidgetPredicate((w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == url);
+
+    await tester.tap(find.byKey(const ValueKey('pick-tonight')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('photo-pick-beef-chili')));
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(find.descendant(of: page, matching: find.text('Beef Chili')), findsOneWidget);
+    expect(find.descendant(of: page, matching: asked('https://img.example/c_limit,w_2400/chili.jpg')), findsOneWidget, reason: 'the whole photo, not the crop');
+    expect(find.descendant(of: page, matching: asked('https://img.example/c_fill,w_300,h_200/chili.jpg')), findsOneWidget, reason: 'the small one is there until the big one arrives');
+
+    await tester.tap(find.byKey(const ValueKey('photo-big')));
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+    expect(find.byKey(const ValueKey('pick-beef-chili')), findsOneWidget, reason: 'looking is not picking');
+    expect(model.plan.meal(model.today()), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('photo-pick-beef-chili')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('photo-pick')));
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+    expect(model.plan.meal(model.today()), 'beef-chili');
+    expect(find.byKey(const ValueKey('open-kitchen')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('tonight-photo')));
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(find.descendant(of: page, matching: asked('https://img.example/c_limit,w_2400/chili.jpg')), findsOneWidget);
+    expect(find.byKey(const ValueKey('photo-pick')), findsNothing, reason: 'it is already tonight\'s dinner');
+    await tester.tap(find.byKey(const ValueKey('photo-close')));
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+    expect(model.plan.meal(model.today()), 'beef-chili');
+  });
+
   testWidgets('week: fourteen days, fill from the kitchen plan, assign a cook', (tester) async {
     final ntfy = FakeNtfy();
     final model = await startApp(tester, ntfy);

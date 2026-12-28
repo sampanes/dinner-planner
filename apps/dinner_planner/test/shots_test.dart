@@ -136,7 +136,7 @@ void main() {
     await model.start();
     await model.refreshRecipes();
     for (final r in model.recipes) {
-      if (_cast.contains(r.slug) && r.image != null) wanted.add(r.image!);
+      if (_cast.contains(r.slug) && r.image != null) wanted.addAll([r.image!, r.big!]);
       if (r.thumb != null) wanted.add(r.thumb!);
     }
     final client = HttpClient();
@@ -206,11 +206,19 @@ void main() {
 
     await fillWeek(model, me: 'blue');
     await shoot(tester, '02-tonight-my-night');
+    await tester.tap(find.byKey(const ValueKey('tonight-photo')));
+    await shoot(tester, '95-tonight-photo-large');
+    await tester.tap(find.byKey(const ValueKey('photo-close')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('pick-tonight')));
     await shoot(tester, '03-pick-dinner');
     await tester.enterText(find.byType(TextField), 'shrimp');
     await shoot(tester, '04-pick-dinner-search');
+    await tester.tap(find.byKey(ValueKey('photo-pick-${_cast[1]}')));
+    await shoot(tester, '96-pick-dinner-photo-large');
+    await tester.tap(find.byKey(const ValueKey('photo-close')));
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
 

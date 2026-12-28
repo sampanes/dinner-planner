@@ -7,6 +7,9 @@ import 'package:http/http.dart' as http;
 
 import '../core/shopping.dart';
 
+/// How many pixels across a photo is asked for when it is opened large.
+const int bigPhotoWidth = 2400;
+
 class Recipe {
   const Recipe({required this.slug, required this.name, this.image, this.categories = const [], this.tags = const [], this.pink = 0, this.blue = 0, this.ingredients = const [], this.steps = const [], this.minutes});
 
@@ -34,6 +37,11 @@ class Recipe {
 
   /// The photo at list size. HelloFresh image urls carry their crop size.
   String? get thumb => image?.replaceFirst(RegExp(r'w_\d+,h_\d+'), 'w_300,h_200');
+
+  /// The whole photo, uncropped, as large as a phone has use for: the host
+  /// keeps more of it than the crop the site stores. The same ask as full()
+  /// in the site's photo.js.
+  String? get big => image?.replaceFirst(RegExp(r'c_fill,w_\d+,h_\d+'), 'c_limit,w_$bigPhotoWidth');
 
   Map<String, Object?> toJson() => {'slug': slug, 'name': name, 'image': image, 'categories': categories, 'tags': tags, 'sourceStars': {'pink': pink, 'blue': blue}, 'ingredients': [for (final i in ingredients) i.toJson()], 'steps': steps, 'minutes': ?minutes};
 

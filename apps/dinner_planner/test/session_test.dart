@@ -267,9 +267,19 @@ void main() {
       expect([for (final r in list) r.name], ['Baked Penne', 'Beef Chili', 'Shrimp Tacos']);
       final chili = list[1];
       expect(chili.thumb, 'https://img.example/c_fill,w_300,h_200/chili.jpg');
+      expect(chili.big, 'https://img.example/c_limit,w_2400/chili.jpg');
       expect(chili.ingredients.map((i) => i.text), ['1 lb ground beef', '2 onion', 'salt, to taste']);
       expect(Recipe.fromJson(chili.toJson())!.ingredients.first.id, 'ground-beef', reason: 'the copy kept on the phone reads back the same');
       expect(Recipe.fromJson(chili.toJson())!.name, 'Beef Chili');
+    });
+
+    test('the big photo is the one the site opens', () {
+      // The same pair as FULL_CASES in tests/test_hellofresh.py.
+      const stored = 'https://img.hellofresh.com/c_fill,w_1200,h_800,f_auto,q_auto/hellofresh_s3/image/61f98622422b687c017a9408-0d509f38.jpg';
+      expect(const Recipe(slug: 'a', name: 'A', image: stored).big, 'https://img.hellofresh.com/c_limit,w_2400,f_auto,q_auto/hellofresh_s3/image/61f98622422b687c017a9408-0d509f38.jpg');
+      const other = 'https://marleyspoon.com/media/recipes/132054/main_photos/large/cheesy.jpg';
+      expect(const Recipe(slug: 'b', name: 'B', image: other).big, other, reason: 'a photo from elsewhere has no larger one to ask for');
+      expect(const Recipe(slug: 'c', name: 'C').big, isNull);
     });
 
     test('the kitchen link opens the recipe overview', () {

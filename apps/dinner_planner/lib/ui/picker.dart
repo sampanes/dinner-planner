@@ -101,7 +101,15 @@ class _RecipePickerState extends State<RecipePicker> {
         Widget tile(Recipe r, {String? why}) => ListTile(
               key: ValueKey('${why == null ? 'pick' : 'idea'}-${r.slug}'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: RecipePhoto(url: r.thumb, width: 84, height: 56)),
+              // The photo opens large, with the pick under it; the rest of the row picks.
+              leading: Enlarges(
+                key: ValueKey('photo-${why == null ? 'pick' : 'idea'}-${r.slug}'),
+                recipe: r,
+                shown: r.thumb,
+                pick: 'Pick this dinner',
+                onPick: () => Navigator.of(context).pop(r.slug),
+                child: ClipRRect(borderRadius: BorderRadius.circular(8), child: RecipePhoto(url: r.thumb, width: 84, height: 56)),
+              ),
               title: Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: why != null
                   ? Text(why, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: theme.colorScheme.primary))
