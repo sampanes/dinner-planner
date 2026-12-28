@@ -52,6 +52,9 @@ function imageAt(url, width, height) {
     return url;
 }
 
+// A photo with these opens as large as the screen can show it (photo.js).
+const enlarges = (url) => ({ 'data-photo': url, tabindex: 0, role: 'button', 'aria-label': 'See the photo larger' });
+
 // ---------- state ----------
 let recipes = [];
 const bySlug = new Map();
@@ -445,7 +448,7 @@ function renderRate(r, afterCooking) {
         go(afterCooking ? '#/' : `#/r/${r.slug}`);
     };
     app.replaceChildren(h('div', { class: 'rate' },
-        h('img', { src: imageAt(r.image, 600, 400), alt: '' }),
+        h('img', { src: imageAt(r.image, 600, 400), alt: '', ...enlarges(r.image) }),
         h('div', { class: 'rate-main' },
             h('h1', {}, afterCooking ? 'How was it?' : 'Rate it'),
             h('p', { class: 'rate-hint' }, 'Tap a star. Tap it again to clear.'),
@@ -590,7 +593,7 @@ function renderRecipe(r) {
 
     app.replaceChildren(h('div', { class: 'recipe' },
         h('div', { class: 'recipe-hero' },
-            h('img', { src: imageAt(r.image, 600, 400), alt: '' }),
+            h('img', { src: imageAt(r.image, 600, 400), alt: '', ...enlarges(r.image) }),
             h('h1', {}, r.displayName),
             h('div', { class: 'meta' }, starBadge(r), ` - ${r.ingredients.length} ingredients, ${r.steps.length} steps`),
             madeLine(r),
@@ -662,7 +665,7 @@ function renderCook(r, startStep) {
                 h('div', { class: 'step-section' }, step.section || ''),
                 h('div', { class: 'step-count' }, `Step ${i + 1} of ${total}`)),
             photo ? h('div', { class: 'step-main' },
-                h('img', { class: 'step-photo', src: photo, alt: '', loading: 'lazy' }),
+                h('img', { class: 'step-photo', src: photo, alt: '', loading: 'lazy', ...enlarges(photo) }),
                 h('div', { class: 'step-body' }, body)) : body);
     });
 

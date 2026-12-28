@@ -218,6 +218,26 @@ def uniform_image_url(url: str) -> str:
     return url
 
 
+# A recipe page links its photo to this many pixels across at most; photo.js,
+# which knows the screen, asks for what that screen can show.
+FULL_WIDTH = 2400
+_CROP = re.compile(r"^(https://img\.hellofresh\.com/)c_fill,w_\d+,h_\d+,f_auto,q_auto/")
+
+
+def image_full(url: str, width: int = FULL_WIDTH) -> str:
+    """The whole photo, uncropped, as large as the host has it up to `width` across.
+
+    Mirrors full() in photo.js.
+    """
+    if not url:
+        return url
+    if _CROP.match(url):
+        return _CROP.sub(rf"\1c_limit,w_{width},f_auto,q_auto/", url, count=1)
+    if url.startswith("https://images.unsplash.com/"):
+        return url.replace("w=1200&h=800", f"w={width}", 1)
+    return url
+
+
 def image_at(url: str, width: int, height: int) -> str:
     """A smaller rendition of a uniform photo url for thumbnails; the full crop stays 1200x800.
 

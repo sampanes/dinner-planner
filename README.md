@@ -129,6 +129,14 @@ Every photo url in the source is rewritten by `normalize_source.py` to one
 1200x800 crop (`hellofresh.uniform_image_url`), so the vault, the recipe
 pages and the Alexa card all show the same shape.
 
+Tap a dinner's photo on any page (an opened recipe in the vault or the
+shuffler, a recipe or a step in kitchen mode, a recipe page) and it fills the
+screen; tap it again for its real pixels, to scroll around in. `photo.js` does
+it for every page: it asks the photo's host for the uncropped original, about
+3200 across, at a size that suits the screen, and opens any element that
+carries `data-photo="<the photo's url>"`. A recipe page's photo is also a
+plain link to the big one, so it works there without the script.
+
 ## Recipes on Alexa+
 
 Alexa+ has a personal recipe library that imports from a link. Each generated

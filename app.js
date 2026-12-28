@@ -583,6 +583,7 @@ function openModal(recipe) {
         <img
             src="${recipe.image}"
             alt="${recipe.name}"
+            data-photo="${recipe.image}" tabindex="0" role="button"
             onerror="this.parentElement.innerHTML='<div class=\\'placeholder\\'>\u{1F37D}\uFE0F</div>'"
         >
     `;

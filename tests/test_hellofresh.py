@@ -6,6 +6,8 @@ No test touches the network: the page fixtures are small inline strings.
 """
 
 import json
+import shutil
+import subprocess
 import sys
 import unittest
 from fractions import Fraction
@@ -194,6 +196,40 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(hf.image_at(unsplash, 240, 160), "https://images.unsplash.com/photo-1589227365533-cee630bd59bd?auto=format&fit=crop&w=240&h=160&q=80")
         other = "https://marleyspoon.com/media/recipes/132054/main_photos/large/cheesy.jpg"
         self.assertEqual(hf.image_at(other, 240, 160), other)
+
+    # The same urls go through full() in photo.js when node is there to run it.
+    FULL_CASES = [
+        (f"https://img.hellofresh.com/{hf.IMAGE_TRANSFORM}/hellofresh_s3/image/61f98622422b687c017a9408-0d509f38.jpg", 2400,
+         "https://img.hellofresh.com/c_limit,w_2400,f_auto,q_auto/hellofresh_s3/image/61f98622422b687c017a9408-0d509f38.jpg"),
+        # A step's photo is a different crop of the same host.
+        ("https://img.hellofresh.com/c_fill,w_960,h_640,f_auto,q_auto/hellofresh_s3/636925000d341c83b6040000-step.jpg", 1600,
+         "https://img.hellofresh.com/c_limit,w_1600,f_auto,q_auto/hellofresh_s3/636925000d341c83b6040000-step.jpg"),
+        ("https://images.unsplash.com/photo-1589227365533-cee630bd59bd?auto=format&fit=crop&w=1200&h=800&q=80", 3200,
+         "https://images.unsplash.com/photo-1589227365533-cee630bd59bd?auto=format&fit=crop&w=3200&q=80"),
+        ("https://marleyspoon.com/media/recipes/132054/main_photos/large/cheesy.jpg", 2400,
+         "https://marleyspoon.com/media/recipes/132054/main_photos/large/cheesy.jpg"),
+        ("", 2400, ""),
+    ]
+
+    def test_image_full(self):
+        for url, width, want in self.FULL_CASES:
+            self.assertEqual(hf.image_full(url, width), want)
+        self.assertEqual(hf.image_full(self.FULL_CASES[0][0]), self.FULL_CASES[0][2])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_site_asks_for_the_same_big_photo(self):
+        script = (
+            "const vm = require('vm');"
+            "vm.runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8') + ';globalThis.Photo = Photo;');"
+            f"console.log(JSON.stringify({json.dumps([[u, w] for u, w, _ in self.FULL_CASES])}.map(([u, w]) => Photo.full(u, w))));"
+        )
+        out = subprocess.run(["node", "-e", script, str(ROOT / "photo.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(json.loads(out.stdout or "null"), [want for _, _, want in self.FULL_CASES], out.stderr)
+
+    def test_every_page_with_a_dinner_photo_loads_the_script_that_enlarges_it(self):
+        for page, script in (("index.html", "script.js"), ("groupings.html", "app.js"), ("kitchen.html", "kitchen.js")):
+            self.assertIn('<script src="photo.js"></script>', (ROOT / page).read_text(encoding="utf-8"), page)
+            self.assertIn("data-photo", (ROOT / script).read_text(encoding="utf-8"), script)
 
     def test_to_source_recipe_scales_to_four(self):
         recipe = hf.to_source_recipe(RECIPE_LD, 99)

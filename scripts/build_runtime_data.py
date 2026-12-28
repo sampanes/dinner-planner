@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hellofresh import image_at  # noqa: E402
+from hellofresh import image_at, image_full  # noqa: E402
 from recipe_text import (  # noqa: E402
     MAX_SPOKEN_STEP_CHARS,
     ingredient_refs,
@@ -246,6 +246,7 @@ h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
 h2 { font-size: 1.3rem; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
 h3 { font-size: 1.05rem; margin: 0 0 4px; color: var(--accent); }
 p.meta { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+a.photo { display: block; }
 img.hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: 14px; display: block; }
 ul.ingredients { list-style: none; padding: 0; margin: 0; }
 ul.ingredients li { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
@@ -340,7 +341,11 @@ def render_recipe_page(recipe: dict) -> str:
         notes_html = "\n    <section class=\"notes\">\n      <h2>Notes</h2>\n" + "".join(
             f"      <p>{esc(note)}</p>\n" for note in recipe["notes"]
         ) + "    </section>"
-    hero = f'\n      <img class="hero" src="{esc(recipe["image"])}" alt="{esc(recipe["name"])}">' if recipe["image"] else ""
+    # The photo links to the big one; photo.js, when it runs, opens that in place.
+    hero = (
+        f'\n      <a class="photo" href="{esc(image_full(recipe["image"]))}" data-photo="{esc(recipe["image"])}">'
+        f'<img class="hero" src="{esc(recipe["image"])}" alt="{esc(recipe["name"])}"></a>'
+    ) if recipe["image"] else ""
     og_image = f'\n  <meta property="og:image" content="{esc(recipe["image"])}">' if recipe["image"] else ""
     rating = f" Ratings: pink {stars['pink'] or 0}/5, blue {stars['blue'] or 0}/5."
 
@@ -358,6 +363,7 @@ def render_recipe_page(recipe: dict) -> str:
   <meta property="og:description" content="{esc(description(recipe))}">
   <meta property="og:url" content="{esc(recipe["pageUrl"])}">{og_image}
   <link rel="stylesheet" href="recipe.css">
+  <script src="../photo.js" defer></script>
   <script type="application/ld+json">
 {json_ld(recipe)}
   </script>

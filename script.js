@@ -357,7 +357,7 @@ function showRecipeDetails(id) {
                     </div>
                 </div>
                 ${recipe.image ?
-                    `<img src="${imageAt(recipe.image, 192, 192)}" alt="${recipe.name}" class="flex-none w-24 h-24 object-cover rounded-lg shadow" decoding="async">` :
+                    `<img src="${imageAt(recipe.image, 192, 192)}" alt="${recipe.name}" data-photo="${recipe.image}" tabindex="0" role="button" class="flex-none w-24 h-24 object-cover rounded-lg shadow" decoding="async">` :
                     `<div class="flex-none w-24 h-24 bg-gray-200 rounded-lg shadow flex items-center justify-center">
                         <i class="fas fa-utensils text-3xl text-gray-400"></i>
                     </div>`
